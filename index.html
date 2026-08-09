@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS 3D AI Assistant</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #030712; font-family: sans-serif; color: #00f3ff; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; }
+        .ui-overlay { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 10; text-align: center; width: 95%; max-width: 600px; }
+        #status-text { font-size: 18px; font-weight: bold; margin-bottom: 15px; text-shadow: 0 0 10px #00f3ff; }
+        .btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        button { background: rgba(0, 243, 255, 0.15); border: 1.5px solid #00f3ff; color: #00f3ff; padding: 10px 18px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; backdrop-filter: blur(5px); }
+        button:hover { background: #00f3ff; color: #000; }
+        .modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(10, 15, 30, 0.98); border: 2px solid #00f3ff; padding: 20px; z-index: 20; width: 85%; max-width: 400px; border-radius: 12px; max-height: 80vh; overflow-y: auto; }
+        input, select { width: 90%; padding: 10px; margin: 8px 0; background: #050a14; border: 1px solid #00f3ff; color: #fff; border-radius: 6px; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-overlay">
+        <div id="status-text">JARVIS SYSTEM READY</div>
+        <div class="btn-group">
+            <button onclick="startListening()">🎙 Speak</button>
+            <button onclick="toggleModal('screen-modal')">🖥 Screen Control</button>
+            <button onclick="toggleModal('apps-modal')">📱 Apps & Automation</button>
+            <button onclick="toggleModal('voice-modal')">🗣 Voice & ElevenLabs</button>
+            <button onclick="toggleModal('ai-modal')">🧠 Multi-AI Keys</button>
+        </div>
+    </div>
+
+    <!-- 1. Screen Control Modal -->
+    <div id="screen-modal" class="modal">
+        <h3>Screen & Search Control</h3>
+        <p style="font-size: 12px;">Enable Web Screen Automation & Direct Search</p>
+        <button onclick="toggleScreenAccess()">Toggle Screen Control (ON/OFF)</button>
+        <input type="text" id="search_query" placeholder="Ask to search on Google/Web...">
+        <button onclick="executeWebSearch()">Search Web</button>
+        <button onclick="toggleModal('screen-modal')">Close</button>
+    </div>
+
+    <!-- 2. Apps & Integrations Modal -->
+    <div id="apps-modal" class="modal">
+        <h3>Connected Apps Config</h3>
+        <input type="password" id="wa_key" placeholder="WhatsApp API Key / Hook">
+        <input type="password" id="fb_key" placeholder="Facebook Access Token">
+        <input type="password" id="email_key" placeholder="Gmail App Password">
+        <button onclick="saveAppSettings()">Save Apps Config</button>
+        <button onclick="toggleModal('apps-modal')">Close</button>
+    </div>
+
+    <!-- 3. Voice & ElevenLabs Modal -->
+    <div id="voice-modal" class="modal">
+        <h3>Voice Settings</h3>
+        <input type="password" id="eleven_key" placeholder="ElevenLabs Free API Key">
+        <select id="voice_select">
+            <option value="system">Default System Voice</option>
+            <option value="eleven_jarvis">ElevenLabs Male JARVIS Voice</option>
+            <option value="eleven_female">ElevenLabs Custom Voice</option>
+        </select>
+        <button onclick="saveVoiceSettings()">Save Voice Settings</button>
+        <button onclick="toggleModal('voice-modal')">Close</button>
+    </div>
+
+    <!-- 4. Multi-AI Keys Modal -->
+    <div id="ai-modal" class="modal">
+        <h3>Multi-AI Auto Fallback</h3>
+        <input type="password" id="groq_key1" placeholder="Groq Primary API Key">
+        <input type="password" id="groq_key2" placeholder="Groq Backup API Key">
+        <input type="password" id="hf_key" placeholder="HuggingFace Backup Key">
+        <button onclick="saveAIKeys()">Save AI Keys</button>
+        <button onclick="toggleModal('ai-modal')">Close</button>
+    </div>
+
+    <script>
+        // 3D Scene Code
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const orb = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(2.2, 3),
+            new THREE.MeshBasicMaterial({ color: 0x00f3ff, wireframe: true })
+        );
+        scene.add(orb);
+        camera.position.z = 5;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            orb.rotation.x += 0.003;
+            orb.rotation.y += 0.007;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        function toggleModal(id) {
+            const m = document.getElementById(id);
+            m.style.display = m.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function saveAIKeys() {
+            localStorage.setItem('groq1', document.getElementById('groq_key1').value);
+            localStorage.setItem('groq2', document.getElementById('groq_key2').value);
+            localStorage.setItem('hf', document.getElementById('hf_key').value);
+            alert("Multi-AI Keys Saved!");
+            toggleModal('ai-modal');
+        }
+
+        function saveVoiceSettings() {
+            localStorage.setItem('eleven_key', document.getElementById('eleven_key').value);
+            localStorage.setItem('voice_opt', document.getElementById('voice_select').value);
+            alert("Voice Configuration Saved!");
+            toggleModal('voice-modal');
+        }
+
+        function saveAppSettings() {
+            localStorage.setItem('wa_key', document.getElementById('wa_key').value);
+            localStorage.setItem('fb_key', document.getElementById('fb_key').value);
+            localStorage.setItem('email_key', document.getElementById('email_key').value);
+            alert("Apps Config Saved!");
+            toggleModal('apps-modal');
+        }
+
+        async function startListening() {
+            const k1 = localStorage.getItem('groq1') || localStorage.getItem('groq2');
+            if(!k1) { alert("Please configure at least one Groq AI Key!"); toggleModal('ai-modal'); return; }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+
+            recognition.onresult = async (e) => {
+                const text = e.results[0][0].transcript;
+                document.getElementById('status-text').innerText = "YOU: " + text;
+
+                // Send to Groq AI
+                try {
+                    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${k1}`, "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            model: "llama-3.3-70b-versatile",
+                            messages: [{ role: "system", content: "You are JARVIS." }, { role: "user", content: text }]
+                        })
+                    });
+                    const data = await res.json();
+                    const reply = data.choices[0].message.content;
+                    document.getElementById('status-text').innerText = reply;
+
+                    const uttr = new SpeechSynthesisUtterance(reply);
+                    window.speechSynthesis.speak(uttr);
+                } catch(err) {
+                    document.getElementById('status-text').innerText = "AI Key Error!";
+                }
+            };
+            recognition.start();
+        }
+    </script>
+</body>
+</html>
